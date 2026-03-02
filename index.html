@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🗣 Phrase Drill — ナイトライフ英会話</title>
+<meta name="description" content="バンコクのナイトライフで使える英会話119フレーズ+15ジョーク。音声認識&音声再生付き。">
+<meta name="theme-color" content="#060606">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗣</text></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#060606;font-family:'Helvetica Neue',sans-serif;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{display:none}
+@keyframes si{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fi{from{opacity:0;transform:rotateX(80deg)}to{opacity:1;transform:rotateX(0)}}
+@keyframes mc{0%{box-shadow:0 0 0 0 rgba(255,60,60,.5)}70%{box-shadow:0 0 0 16px rgba(255,60,60,0)}100%{box-shadow:0 0 0 0 rgba(255,60,60,0)}}
+@keyframes pop{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes spk{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+#root{max-width:480px;margin:0 auto;color:#eee;min-height:100vh;padding-bottom:40px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback}=React;
+
+/* ===== TTS ===== */
+const speak=(text)=>{if(!window.speechSynthesis)return;window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=0.85;u.pitch=1;
+  const voices=window.speechSynthesis.getVoices();
+  const pref=voices.find(v=>v.lang.startsWith("en")&&v.name.includes("Female"))||voices.find(v=>v.lang.startsWith("en-US"))||voices.find(v=>v.lang.startsWith("en"));
+  if(pref)u.voice=pref;window.speechSynthesis.speak(u)};
+
+/* ===== STT ===== */
+const useSpeech=()=>{const[ok,setOk]=useState(false);const[on,setOn]=useState(false);const[txt,setTxt]=useState("");const ref=useRef(null);
+  useEffect(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){setOk(true);const r=new SR();r.lang="en-US";r.interimResults=true;r.maxAlternatives=3;
+    r.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;setTxt(t)};r.onend=()=>setOn(false);r.onerror=()=>setOn(false);ref.current=r}},[]);
+  const go=useCallback(()=>{if(ref.current&&!on){setTxt("");setOn(true);try{ref.current.start()}catch{setOn(false)}}},[on]);
+  const stop=useCallback(()=>{if(ref.current&&on){ref.current.stop();setOn(false)}},[on]);return{ok,on,txt,go,stop}};
+const sim=(a,b)=>{const wa=a.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim().split(/\s+/).filter(Boolean);
+  const wb=b.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim().split(/\s+/).filter(Boolean);if(!wa.length||!wb.length)return 0;
+  let m=0;wa.forEach(w=>{if(wb.includes(w))m++});return Math.round(m/Math.max(wa.length,wb.length)*100)};
+
+/* ===== DATA ===== */
+const SC=[
+  {id:"opener",n:"🎯 オープナー",d:"最初の一言で主導権",c:"night",cards:[
+    {e:"Hey, what are you up to today?",j:"今日何してるの？",t:"万能。圧ゼロ。"},
+    {e:"Is this your first time here?",j:"ここ初めて？",t:"クラブ・バーの定番。"},
+    {e:"Do you come here often?",j:"よく来る？",t:"古典的だが実用的。"},
+    {e:"This place has a great vibe tonight.",j:"今夜ここ雰囲気いいね。",t:"場を共有する入り方。"},
+    {e:"I haven't seen you here before.",j:"前にここで見たことないね。",t:"興味を示すスマートな一言。"},
+    {e:"Mind if I sit here?",j:"ここ座ってもいい？",t:"バーカウンターで効く。"},
+    {e:"Hey, I like your style.",j:"スタイルいいね。",t:"服装を褒める自然な入り。"},
+    {e:"You look like you're having a good time.",j:"楽しそうだね。",t:"ポジティブな観察から入る。"},
+  ]},
+  {id:"invite",n:"🍸 飲みに誘う",d:"自然に次へ繋げる",c:"night",cards:[
+    {e:"Do you want to grab a drink?",j:"軽く飲まない？",t:"grab a drink = 万能。"},
+    {e:"Let's get a drink sometime.",j:"そのうち飲もう。",t:"sometime で圧を下げる。"},
+    {e:"Maybe just one drink.",j:"1杯だけでも。",t:"断りにくい絶妙ライン。"},
+    {e:"There's a nice place nearby.",j:"近くにいい店あるよ。",t:"提案で主導権を取る。"},
+    {e:"I know a great rooftop bar around here.",j:"この辺にいいルーフトップバー知ってる。",t:"具体的な提案が刺さる。"},
+    {e:"I'm free tonight if you want to hang out.",j:"今夜暇だよ、よかったら。",t:"カジュアルな誘い方。"},
+    {e:"We should do this again.",j:"またやろうよ。",t:"次に繋げる定番。"},
+    {e:"Can I get your LINE?",j:"LINE教えてくれない？",t:"タイではLINEが定番。"},
+    {e:"Let me know when you're free.",j:"空いてる時教えて。",t:"圧をかけず主導権を渡す。"},
+  ]},
+  {id:"vibe",n:"✨ 印象UP",d:"距離を縮める褒め方",c:"night",cards:[
+    {e:"You have a nice smile.",j:"笑顔いいね。",t:"cute/beautifulより安全で大人。"},
+    {e:"You're easy to talk to.",j:"話しやすいね。",t:"最強の褒めフレーズ。"},
+    {e:"You seem fun.",j:"楽しそうな人だね。",t:"軽い。圧がない。"},
+    {e:"I'm enjoying talking with you.",j:"話してて楽しい。",t:"中盤〜終盤で効く。"},
+    {e:"I like your energy.",j:"ノリいいね。",t:"クラブで自然。"},
+    {e:"You've got great taste.",j:"センスいいね。",t:"ドリンク・音楽・服何にでも。"},
+    {e:"That's actually really interesting.",j:"それ本当に面白いね。",t:"相手の話への反応。"},
+    {e:"I didn't expect to meet someone like you tonight.",j:"今夜こんな人に会えるとは。",t:"特別感を出す。上級。"},
+    {e:"You have great taste in music.",j:"音楽のセンスいいね。",t:"クラブで使いやすい。"},
+  ]},
+  {id:"club",n:"🎵 クラブ実戦",d:"音楽・ドリンク・ノリ",c:"night",cards:[
+    {e:"What kind of music do you like dancing to?",j:"どんな音楽で踊るのが好き？",t:"クラブならではの話題。"},
+    {e:"The DJ tonight is awesome.",j:"今夜のDJ最高だね。",t:"共感を作る。"},
+    {e:"What's your favorite drink?",j:"好きなドリンクは？",t:"自然な会話の入り口。"},
+    {e:"Are you a dancer or more of a chill by the bar type?",j:"踊る派？バーでゆっくり派？",t:"相手のタイプを探る。"},
+    {e:"Can we join you?",j:"一緒にいい？",t:"グループに入る定番。"},
+    {e:"The energy here is amazing.",j:"ここのエネルギーすごい。",t:"場の雰囲気を共有。"},
+    {e:"Let's go to the dance floor.",j:"フロア行こうよ。",t:"行動を促す。"},
+    {e:"Can I buy you a drink?",j:"一杯おごらせて。",t:"王道。タイミング重要。"},
+    {e:"I need a break from dancing. Want to sit down?",j:"ちょっと休憩。座らない？",t:"ゆっくり話す口実。"},
+  ]},
+  {id:"flirt",n:"💋 口説きフレーズ",d:"距離をグッと縮める一言",c:"night",cards:[
+    {e:"I can't stop looking at you.",j:"目が離せないんだけど。",t:"ストレート。目が合った瞬間に。"},
+    {e:"There's something about you. I had to come say hi.",j:"何か気になって。挨拶しに来ちゃった。",t:"正直さが武器になる。"},
+    {e:"You're the most interesting person I've met tonight.",j:"今夜会った中で一番面白い人だよ。",t:"interestingが刺さる。"},
+    {e:"I don't usually do this, but I had to talk to you.",j:"普段こんなことしないけど、話しかけずにいられなかった。",t:"特別感を出す定番。"},
+    {e:"You've got this vibe that I really like.",j:"すごく好きな雰囲気持ってるね。",t:"雰囲気を褒める＝上級。"},
+    {e:"I feel like we've met before. Or maybe I just wanted us to.",j:"前に会ったことある気がする。いや、会いたかっただけかも。",t:"キザだが英語だと自然。"},
+    {e:"You make it really hard to play it cool.",j:"君の前だとクール気取りが難しい。",t:"自虐+褒めのコンボ。"},
+    {e:"If I said you were beautiful, would you hold it against me?",j:"綺麗だって言ったら怒る？",t:"ユーモアで通る。"},
+    {e:"I was going to use a pickup line, but you deserve better than that.",j:"口説き文句を使おうと思ったけど、君にはもったいない。",t:"メタ的でスマート。"},
+  ]},
+  {id:"compliment",n:"🌹 褒め上手になる",d:"外見・内面・センスの褒め方",c:"night",cards:[
+    {e:"That dress looks amazing on you.",j:"そのドレスめちゃくちゃ似合ってるね。",t:"服を褒める＝安全。"},
+    {e:"Your eyes are incredible.",j:"目がすごく綺麗だね。",t:"世界共通で安全。"},
+    {e:"You smell really good. What perfume is that?",j:"いい匂いするね。何の香水？",t:"距離が近い時だけ。"},
+    {e:"I love how confident you are.",j:"自信があるところが好き。",t:"内面を褒める＝差がつく。"},
+    {e:"You've got such a cute laugh.",j:"笑い方かわいいね。",t:"笑った直後に。"},
+    {e:"You light up the room.",j:"君がいると部屋が明るくなる。",t:"1対1で効く。"},
+    {e:"You're not just pretty. You're actually really smart too.",j:"綺麗なだけじゃなくて、頭もいいんだね。",t:"ダブル褒め。"},
+    {e:"I love your accessories. You've got great taste.",j:"アクセサリーいいね。センスいい。",t:"具体的に褒める。"},
+    {e:"The way you move on the dance floor is mesmerizing.",j:"ダンスフロアでの動き方に見とれた。",t:"クラブならでは。"},
+  ]},
+  {id:"number",n:"📱 連絡先を聞く",d:"LINE/番号/SNSを交換",c:"night",cards:[
+    {e:"Can I get your number? I'd love to keep in touch.",j:"番号教えて。連絡取りたいな。",t:"ストレートが最強。"},
+    {e:"Let me add you on LINE.",j:"LINE追加させて。",t:"タイでは自然。"},
+    {e:"What's your Instagram? I want to see more of your world.",j:"インスタ教えて。君の世界もっと見たい。",t:"ハードル低い。"},
+    {e:"I'd hate to lose you in this crowd. Let me get your contact.",j:"この人混みで会えなくなるの嫌だな。連絡先教えて。",t:"緊急感がある。"},
+    {e:"We should definitely hang out again. What's the best way to reach you?",j:"絶対また遊ぼう。どうやったら連絡取れる？",t:"相手に選ばせる。"},
+    {e:"Here, put your number in my phone.",j:"はい、俺の携帯に番号入れて。",t:"スマホを渡す。断りにくい。"},
+    {e:"I'm having such a great time. Let's not let this be the last time.",j:"すごく楽しい。これで最後にしたくないな。",t:"感情→連絡先。"},
+    {e:"Do you have LINE? Everyone here uses it.",j:"LINE持ってる？ここではみんな使ってるよ。",t:"情報提供風で自然。"},
+  ]},
+  {id:"bounce",n:"🚕 連れ出し",d:"場所を変える・2人で抜ける",c:"night",cards:[
+    {e:"It's getting loud in here. Want to go somewhere quieter?",j:"ここうるさくなってきたね。静かなところ行かない？",t:"最強の連れ出し。超自然。"},
+    {e:"I know an amazing place near here. Let's check it out.",j:"この近くにすごいところ知ってる。行ってみよう。",t:"提案力がモテに直結。"},
+    {e:"Are you hungry? There's a great late-night spot around the corner.",j:"お腹空いてない？角にいい深夜メシの店あるよ。",t:"食事＝ハードル低い。"},
+    {e:"Let's get out of here. I want to talk to you properly.",j:"ここ出よう。ちゃんと話したい。",t:"ストレートで男らしい。"},
+    {e:"Want to grab some fresh air? It's nice outside.",j:"外の空気吸わない？外気持ちいいよ。",t:"テラスへの移動に。"},
+    {e:"This place is fun, but I feel like we'd have more fun somewhere else.",j:"ここも楽しいけど、他のところの方がもっと楽しそう。",t:"期待を作る。"},
+    {e:"My friend told me about this rooftop bar. Want to come?",j:"友達に聞いたルーフトップバーがある。来ない？",t:"第三者推薦で安心感。"},
+    {e:"I'm heading to another spot. You should come with me.",j:"別のところ行くんだけど。一緒に来なよ。",t:"自信のある言い方。"},
+    {e:"The night is still young. Let's go on an adventure.",j:"まだ夜はこれから。冒険しよう。",t:"ワクワク感を出す。"},
+  ]},
+  {id:"react",n:"🔥 リアクション",d:"相槌・盛り上げ",c:"general",cards:[
+    {e:"No way! That's crazy.",j:"マジで！やばいね。",t:"驚きリアクション。"},
+    {e:"That sounds amazing.",j:"それすごいね。",t:"万能ポジティブ反応。"},
+    {e:"I totally get that.",j:"めっちゃわかる。",t:"共感を示す。"},
+    {e:"For real?",j:"本当に？",t:"カジュアルな驚き。"},
+    {e:"Same here.",j:"俺も同じ。",t:"共通点を強調。"},
+    {e:"Tell me more.",j:"もっと聞かせて。",t:"興味を示す最強。"},
+    {e:"That's so cool.",j:"それかっこいいね。",t:"シンプルだが効果的。"},
+    {e:"I've always wanted to try that.",j:"それずっとやってみたかった。",t:"興味と共感。"},
+    {e:"Seriously? I had no idea.",j:"マジで？知らなかった。",t:"驚き+学ぶ姿勢。"},
+    {e:"That makes sense.",j:"なるほどね。",t:"理解を示す万能相槌。"},
+    {e:"Good for you.",j:"それはいいね。",t:"相手を肯定する。"},
+  ]},
+  {id:"talk",n:"💬 雑談を広げる",d:"話を続けるテクニック",c:"general",cards:[
+    {e:"What do you usually do on weekends?",j:"週末は何してる？",t:"デートへの布石。"},
+    {e:"Where are you from originally?",j:"出身はどこ？",t:"バンコクでは鉄板。"},
+    {e:"How long have you been in Bangkok?",j:"バンコクどれくらい？",t:"滞在期間で話が広がる。"},
+    {e:"What brought you here?",j:"何がきっかけでここに？",t:"ストーリーを引き出す。"},
+    {e:"What do you do for work?",j:"仕事何してるの？",t:"聞き方が大事。"},
+    {e:"Do you travel a lot?",j:"よく旅行する？",t:"旅好きは盛り上がる。"},
+    {e:"Have you tried the street food around here?",j:"この辺の屋台試した？",t:"バンコク特有。"},
+    {e:"What's the best thing about living here?",j:"ここに住んでて一番いいことは？",t:"ポジティブな話を引き出す。"},
+    {e:"Any recommendations for good restaurants?",j:"おすすめのレストランある？",t:"食の話は万国共通。"},
+  ]},
+  {id:"deep",n:"🌙 深い話",d:"距離を一気に縮める質問",c:"general",cards:[
+    {e:"What's something most people don't know about you?",j:"みんなが知らない意外な一面は？",t:"親密度を上げる。"},
+    {e:"What's your dream life look like?",j:"理想の生活ってどんな感じ？",t:"ビジョンを聞く＝尊重。"},
+    {e:"If you could live anywhere, where would you go?",j:"どこでも住めるならどこ行く？",t:"価値観が見える。"},
+    {e:"What made you who you are today?",j:"今の自分を作ったものは？",t:"深い話への入り口。"},
+    {e:"What do you value most in life?",j:"人生で一番大事にしてることは？",t:"哲学的だが自然。"},
+    {e:"What's been the highlight of your year?",j:"今年一番のハイライトは？",t:"ポジティブな深い話。"},
+    {e:"What would you do if money wasn't an issue?",j:"お金の心配がなかったら何する？",t:"本音を引き出す。"},
+  ]},
+  {id:"tourist",n:"🌏 観光客向け",d:"旅行者と盛り上がる",c:"social",cards:[
+    {e:"How do you like it here so far?",j:"今のところバンコクどう？",t:"万能質問。"},
+    {e:"Have you checked out any cool places yet?",j:"もう面白いところ行った？",t:"話を広げやすい。"},
+    {e:"If you have time, check out Chatuchak Market.",j:"時間あればチャトゥチャックおすすめ。",t:"おすすめで好印象。"},
+    {e:"How long are you staying?",j:"いつまでいるの？",t:"次に繋がる確認。"},
+    {e:"Where are you headed next?",j:"次はどこ行くの？",t:"旅行者同士の定番。"},
+    {e:"The street food near Yaowarat is incredible.",j:"ヤワラートの屋台は最高だよ。",t:"具体的おすすめ。"},
+    {e:"You should try a tuk-tuk ride, it's an experience.",j:"トゥクトゥク乗ってみて。",t:"楽しい提案。"},
+  ]},
+  {id:"local",n:"🇹🇭 タイ人向け",d:"ローカルと距離を縮める",c:"social",cards:[
+    {e:"Do you know any good local spots around here?",j:"この辺でいいスポット知ってる？",t:"教えてもらう姿勢。"},
+    {e:"What's your favorite part about Bangkok's nightlife?",j:"バンコクのナイトライフで一番好きなところは？",t:"ローカル視点。"},
+    {e:"I've been living here for a while now.",j:"もうしばらくここに住んでるんだ。",t:"観光客じゃないアピール。"},
+    {e:"It's never boring here.",j:"ここは飽きないよね。",t:"共感フレーズ。"},
+    {e:"Can you recommend a good restaurant nearby?",j:"この辺でいいレストランある？",t:"食の話で距離を縮める。"},
+    {e:"I'm trying to learn some Thai. Can you teach me?",j:"タイ語勉強中。教えてくれない？",t:"距離が一気に縮まる。"},
+    {e:"Where do locals usually hang out?",j:"地元の人は普段どこ行くの？",t:"ローカル情報。"},
+  ]},
+  {id:"biz",n:"💼 ビジネス自己紹介",d:"投資家としての自分を語る",c:"biz",cards:[
+    {e:"I run a real estate investment business.",j:"不動産投資の事業をやっています。",t:"シンプルに伝える。"},
+    {e:"I mainly invest in city-center properties.",j:"主に都心の物件に投資しています。",t:"具体性がプロ感。"},
+    {e:"I find undervalued apartments, renovate them, and sell for a profit.",j:"割安物件をリノベして利益を出します。",t:"1文でモデル説明。"},
+    {e:"I started small, but kept reinvesting everything.",j:"小さく始めて、全部再投資してきた。",t:"ストーリーが惹く。"},
+    {e:"The Thai market has a lot of potential.",j:"タイ市場はポテンシャルがある。",t:"ビジネス話の入り口。"},
+    {e:"I'm always looking for new opportunities.",j:"常に新しい機会を探してます。",t:"経営者マインド。"},
+    {e:"I relocated from Osaka about a year ago.",j:"約1年前に大阪から移住しました。",t:"自己紹介の入り口。"},
+    {e:"What line of work are you in?",j:"どんな仕事してるの？",t:"ビジネス会話の定番。"},
+  ]},
+];
+
+const JK=[
+  {id:"j1",l:"I moved to Bangkok for the food. The business opportunities were just a bonus.",j:"バンコクにはご飯目当てで来た。ビジネスチャンスはおまけ。",w:"自己紹介で",tn:"self-deprecating"},
+  {id:"j2",l:"My Thai is terrible. I once ordered a taxi and got a massage instead.",j:"タイ語がひどくて、タクシー呼んだらマッサージされた。",w:"タイ語の話で",tn:"self-deprecating"},
+  {id:"j3",l:"I'm a real estate investor. So basically, I stare at buildings and call it work.",j:"不動産投資家です。つまりビルを眺めて仕事と呼んでる。",w:"仕事を聞かれた時",tn:"self-deprecating"},
+  {id:"j4",l:"In Japan, we work until midnight. Here, I work until happy hour.",j:"日本では深夜まで働く。ここではハッピーアワーまで。",w:"日本との比較",tn:"cultural"},
+  {id:"j5",l:"My pickup line? I don't have one. I just show up and hope for the best.",j:"口説き文句？ないよ。ただ来て祈るだけ。",w:"ナンパの話",tn:"self-deprecating"},
+  {id:"j6",l:"I told my mom I moved to Bangkok for business. She still thinks I'm on vacation.",j:"母にはビジネスで来たと言った。まだバカンスだと思ってる。",w:"家族の話",tn:"relatable"},
+  {id:"j7",l:"The WiFi here is faster than my decision-making.",j:"ここのWiFi、俺の判断力より速い。",w:"つなぎ",tn:"random"},
+  {id:"j8",l:"I came for one year. That was three years ago.",j:"1年のつもりで来た。あれから3年。",w:"バンコク歴",tn:"relatable"},
+  {id:"j9",l:"I speak three languages: English, Japanese, and broken Thai.",j:"3言語話せる。英語、日本語、壊れたタイ語。",w:"言語の話",tn:"self-deprecating"},
+  {id:"j10",l:"People ask me why I moved. I say the weather. But really, it's the mango sticky rice.",j:"天気と言うけど本当はマンゴーもち米。",w:"移住理由",tn:"food"},
+  {id:"j11",l:"I don't dance. I just move confidently in the wrong direction.",j:"踊らない。間違った方向に自信を持って動くだけ。",w:"ダンスに誘われた時",tn:"self-deprecating"},
+  {id:"j12",l:"My friends back in Japan are jealous. I tell them it's all hard work. Then I post a beach photo.",j:"大変だよと言いつつビーチの写真を投稿。",w:"日本の友達の話",tn:"relatable"},
+  {id:"j13",l:"If I had a dollar for every time someone asked 'Why Bangkok?', I could buy another condo.",j:"聞かれるたびに1ドルもらえたらコンドもう一軒買える。",w:"移住理由",tn:"clever"},
+  {id:"j14",l:"The secret to my success? I renovate apartments and my personality. Both are works in progress.",j:"物件と性格をリノベしてる。どっちも工事中。",w:"成功について",tn:"self-deprecating"},
+  {id:"j15",l:"I'm not lost. I'm just exploring the wrong Soi.",j:"迷ってない。間違ったソイを探検してるだけ。",w:"つなぎ",tn:"bangkok"},
+];
+
+const FL=[
+  {id:"f1",n:"🍹 飲みに誘う",s:[{r:"you",e:"Hey, what are you up to today?",j:"今日何してるの？"},{r:"them",e:"Not much, just hanging out. You?",j:"特に何も。あなたは？"},{r:"you",e:"I'm free tonight. Do you want to grab a drink?",j:"今夜暇なんだ。軽く飲まない？"},{r:"them",e:"Sure, where should we go?",j:"いいよ、どこ行く？"},{r:"you",e:"There's a nice place nearby. Maybe just one drink?",j:"近くにいい店あるよ。1杯だけでも。"},{r:"them",e:"Sounds good to me.",j:"いいね。"}]},
+  {id:"f2",n:"🎵 クラブで盛り上がる",s:[{r:"you",e:"This place has a great vibe tonight.",j:"今夜ここ雰囲気いいね。"},{r:"them",e:"Yeah, the music is great.",j:"うん、音楽いいよね。"},{r:"you",e:"What kind of music do you like dancing to?",j:"どんな音楽で踊るのが好き？"},{r:"them",e:"I'm into EDM and house. You?",j:"EDMとハウスかな。あなたは？"},{r:"you",e:"Same here! The DJ tonight is awesome.",j:"一緒！今夜のDJ最高だね。"},{r:"you",e:"Let's go to the dance floor.",j:"フロア行こうよ。"},{r:"them",e:"Let's go!",j:"行こう！"}]},
+  {id:"f3",n:"🌏 旅行者と仲良くなる",s:[{r:"you",e:"Hey, where are you from?",j:"どこから来たの？"},{r:"them",e:"I'm from Australia. Visiting for a week.",j:"オーストラリア。1週間の旅行。"},{r:"you",e:"Nice! How do you like Bangkok so far?",j:"いいね！バンコクどう？"},{r:"them",e:"Loving it! The food is amazing.",j:"最高！ご飯がすごい。"},{r:"you",e:"Have you tried the street food near Yaowarat?",j:"ヤワラートの屋台試した？"},{r:"them",e:"Not yet. Is it good?",j:"まだ。おいしい？"},{r:"you",e:"It's the best. I can show you if you want.",j:"最高だよ。案内するよ。"}]},
+  {id:"f4",n:"💼 仕事で印象を残す",s:[{r:"them",e:"So, what do you do?",j:"仕事何してるの？"},{r:"you",e:"I run a real estate investment business.",j:"不動産投資の事業をやってます。"},{r:"them",e:"Wow, that's cool. Here in Bangkok?",j:"すごいね。バンコクで？"},{r:"you",e:"Yeah, I find undervalued apartments, renovate them, and sell for a profit.",j:"割安物件をリノベして利益を出してる。"},{r:"them",e:"How did you get into that?",j:"どうやって始めたの？"},{r:"you",e:"I started small in Japan, but kept reinvesting everything.",j:"日本で小さく始めて全部再投資してきた。"},{r:"you",e:"Then I saw great opportunities here.",j:"それでこっちにチャンスを見つけた。"}]},
+  {id:"f5",n:"✨ 褒めて距離を縮める",s:[{r:"you",e:"You have a nice smile.",j:"笑顔いいね。"},{r:"them",e:"Aw, thanks! That's sweet.",j:"ありがとう！"},{r:"you",e:"You're easy to talk to.",j:"話しやすいね。"},{r:"them",e:"You too! Where are you from?",j:"あなたも！どこ出身？"},{r:"you",e:"I'm from Osaka, Japan. Been living here about a year.",j:"大阪出身。ここに住んで約1年。"},{r:"them",e:"Oh cool! What do you do on weekends?",j:"いいね！週末は？"},{r:"you",e:"Exploring the city. We should go together sometime.",j:"街を探索。今度一緒に行こうよ。"}]},
+  {id:"f6",n:"💋 口説き→連絡先→連れ出し",s:[{r:"you",e:"There's something about you. I had to come say hi.",j:"何か気になって。挨拶しに来ちゃった。"},{r:"them",e:"Ha, that's bold! Hi!",j:"大胆だね！こんにちは！"},{r:"you",e:"You've got this vibe that I really like.",j:"すごく好きな雰囲気持ってるね。"},{r:"them",e:"Thanks! You're not bad yourself.",j:"ありがとう！あなたも。"},{r:"you",e:"I'm having such a great time talking to you.",j:"話してて本当に楽しい。"},{r:"you",e:"I'd hate to lose you in this crowd. Let me get your LINE.",j:"この人混みで会えなくなるの嫌だな。LINE教えて。"},{r:"them",e:"Sure, here you go.",j:"いいよ、はいどうぞ。"},{r:"you",e:"It's getting loud in here. Want to go somewhere quieter?",j:"ここうるさくなってきたね。静かなところ行かない？"},{r:"them",e:"Yeah, where do you have in mind?",j:"うん、どこ考えてるの？"},{r:"you",e:"I know a great rooftop bar nearby. The view is amazing.",j:"近くにいいルーフトップバーがある。景色最高だよ。"}]},
+];
+
+/* ===== STORAGE ===== */
+const td=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const ld=(k,fb)=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):fb}catch{return fb}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const defP=()=>({m:{},dc:0,td:0,ld:"",js:{}});
+
+/* ===== SPEAK BTN ===== */
+const Spk=({text,size})=>{const[a,setA]=useState(false);
+  return <button onClick={e=>{e.stopPropagation();setA(true);speak(text);setTimeout(()=>setA(false),800)}}
+    style={{background:"none",border:"1px solid #2a2a2a",borderRadius:"50%",width:size||36,height:size||36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontSize:size?size*0.5:18,animation:a?"spk .4s ease":"none",flexShrink:0}}>🔊</button>};
+
+/* ===== APP ===== */
+function App(){
+  const[data,setData]=useState(()=>ld("pd6",defP()));const[view,setView]=useState("hub");
+  const[scene,setSc]=useState(null);const[flow,setFl]=useState(null);const[idx,setIdx]=useState(0);
+  const[flipped,setFlip]=useState(false);const[shuf,setShuf]=useState([]);const[fs,setFs]=useState(0);
+  const[se,setSe]=useState(false);const[score,setSco]=useState(null);const[cf,setCf]=useState("all");
+  const[ji,setJi]=useState(0);const[jf,setJf]=useState(false);const[tab,setTab]=useState("drill");
+  const sp=useSpeech();const today=td();
+
+  useEffect(()=>{sv("pd6",data)},[data]);
+  // Load voices
+  useEffect(()=>{window.speechSynthesis&&window.speechSynthesis.getVoices()},[]);
+
+  const mark=k=>setData(p=>({...p,m:{...p.m,[k]:true},dc:p.dc+1,td:(p.ld===today?p.td:0)+1,ld:today}));
+  const gm=(sid,n)=>{let c=0;for(let i=0;i<n;i++)if(data.m[`${sid}-${i}`])c++;return c};
+  const tc=SC.reduce((s,sc)=>s+sc.cards.length,0);const tm=Object.keys(data.m).length;
+  const tdr=data.ld===today?data.td:0;
+
+  const goSc=s=>{setSc(s);setIdx(0);setFlip(false);setSco(null);setView("scene")};
+  const goFl=f=>{setFl(f);setFs(0);setSe(false);setSco(null);setView("flow")};
+  const goSh=()=>{const a=[];SC.forEach(sc=>sc.cards.forEach((c,i)=>a.push({...c,sid:sc.id,ci:i})));
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    setShuf(a.slice(0,15));setIdx(0);setFlip(false);setSco(null);setView("shuffle")};
+  const goB=()=>{setView("hub");sp.stop();setSco(null)};
+  const nx=ok=>{const cs=view==="scene"?scene.cards:shuf;const k=view==="scene"?`${scene.id}-${idx}`:`${shuf[idx].sid}-${shuf[idx].ci}`;
+    if(ok)mark(k);if(idx<cs.length-1){setIdx(i=>i+1);setFlip(false);setSco(null)}else setView("done")};
+  const doM=t=>{if(sp.on){sp.stop();setTimeout(()=>{setSco(sim(sp.txt,t));setFlip(true)},400)}else{setSco(null);sp.go()}};
+
+  const cc=view==="scene"?scene?.cards[idx]:view==="shuffle"?shuf[idx]:null;
+  const ct=view==="scene"?scene?.cards.length:shuf.length;
+  const nxJ=()=>{setJi(i=>(i+1)%JK.length);setJf(false);setSco(null);setData(p=>({...p,js:{...p.js,[JK[(ji+1)%JK.length].id]:true}}))};
+  const pvJ=()=>{setJi(i=>(i-1+JK.length)%JK.length);setJf(false);setSco(null)};
+  const jsn=Object.keys(data.js||{}).length;
+  const cats=[["all","全て"],["night","🌃 ナイト"],["general","💬 汎用"],["social","🌍 ソーシャル"],["biz","💼 ビジネス"]];
+  const tnC={"self-deprecating":"#f60",cultural:"#4ecdc4",relatable:"#a78bfa",random:"#888",food:"#fbbf24",clever:"#34d399",bangkok:"#f472b6"};
+  const tnL={"self-deprecating":"自虐",cultural:"文化",relatable:"共感",random:"ランダム",food:"食べ物",clever:"知的",bangkok:"BKK"};
+
+  return(
+  <div id="app">
+    {/* HEADER */}
+    <div style={{padding:"18px 16px 14px",borderBottom:"1px solid #1a1a1a",background:"linear-gradient(180deg,#000d1a,#060606)"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div><div style={{fontSize:22,fontWeight:900,color:"#4ecdc4",letterSpacing:2}}>🗣 PHRASE DRILL</div>
+          <div style={{fontSize:11,color:"#444",marginTop:2}}>{tc}フレーズ · {JK.length}ジョーク · 🔊音声付き</div></div>
+        <div style={{textAlign:"right"}}><div style={{fontSize:22,fontWeight:900,color:"#4ecdc4"}}>{tm}</div><div style={{fontSize:9,color:"#555"}}>MASTERED</div></div></div></div>
+
+    {/* TABS */}
+    {view==="hub"&&<div style={{display:"flex",borderBottom:"1px solid #1a1a1a"}}>
+      {[["drill","📚 フレーズ","#4ecdc4"],["jokes","😂 ジョーク","#fbbf24"]].map(([t,l,clr])=>
+        <button key={t} onClick={()=>setTab(t)} style={{flex:1,padding:"12px 0",background:"none",border:"none",borderBottom:tab===t?`2px solid ${clr}`:"2px solid transparent",color:tab===t?clr:"#444",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{l}</button>)}</div>}
+
+    {/* === HUB: DRILL === */}
+    {view==="hub"&&tab==="drill"&&<div style={{animation:"si .3s ease",padding:16}}>
+      <div style={{display:"flex",justifyContent:"space-around",padding:14,background:"#0d0d0d",borderRadius:12,border:"1px solid #1a1a1a"}}>
+        {[[tdr,"今日"],[`${tm}/${tc}`,"習得"],[tdr>=10?"✅":"⬜","日課10回"]].map(([v,l],i)=>
+          <div key={i} style={{textAlign:"center"}}><div style={{fontSize:22,fontWeight:900,color:i===2?(tdr>=10?"#0c6":"#f60"):"#4ecdc4"}}>{v}</div><div style={{fontSize:10,color:"#444",marginTop:2}}>{l}</div></div>)}</div>
+      <button onClick={goSh} style={{width:"100%",marginTop:14,padding:14,background:"linear-gradient(135deg,#0a1a1a,#0d0d0d)",border:"1px solid #1a3a3a",borderRadius:10,color:"#4ecdc4",fontSize:14,fontWeight:900,cursor:"pointer",fontFamily:"inherit"}}>🔀 シャッフル15問チャレンジ</button>
+
+      <div style={{marginTop:20}}><div style={{fontSize:11,fontWeight:900,color:"#555",letterSpacing:2,marginBottom:8}}>🎬 会話フロー練習</div>
+        {FL.map(f=><div key={f.id} onClick={()=>goFl(f)} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 14px",background:"#0d0d0d",border:"1px solid #1a1a1a",borderRadius:10,cursor:"pointer",marginBottom:6}}>
+          <span style={{fontSize:14,fontWeight:900}}>{f.n}</span><span style={{fontSize:11,color:"#555"}}>{f.s.filter(s=>s.r==="you").length}発話</span></div>)}</div>
+
+      <div style={{marginTop:20}}><div style={{fontSize:11,fontWeight:900,color:"#555",letterSpacing:2,marginBottom:8}}>📚 シーン別ドリル</div>
+        <div style={{display:"flex",gap:6,marginBottom:10,flexWrap:"wrap"}}>
+          {cats.map(([c,l])=><button key={c} onClick={()=>setCf(c)} style={{padding:"5px 11px",background:cf===c?"#061515":"#0d0d0d",border:`1px solid ${cf===c?"#4ecdc4":"#1a1a1a"}`,borderRadius:20,color:cf===c?"#4ecdc4":"#444",fontSize:11,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{l}</button>)}</div>
+        {SC.filter(s=>cf==="all"||s.c===cf).map(s=>{const m=gm(s.id,s.cards.length);const p=Math.round(m/s.cards.length*100);
+          return<div key={s.id} onClick={()=>goSc(s)} style={{padding:13,background:"#0d0d0d",border:"1px solid #1a1a1a",borderRadius:10,marginBottom:6,cursor:"pointer"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+              <div><div style={{fontSize:14,fontWeight:900}}>{s.n}</div><div style={{fontSize:11,color:"#555",marginTop:2}}>{s.d} · {s.cards.length}問</div></div>
+              <div style={{fontSize:16,fontWeight:900,color:p===100?"#0c6":"#4ecdc4"}}>{p}%</div></div>
+            <div style={{height:3,background:"#1a1a1a",borderRadius:2,marginTop:8,overflow:"hidden"}}><div style={{height:"100%",width:`${p}%`,background:p===100?"#0c6":p>50?"#4ecdc4":"#1a3a3a",borderRadius:2,transition:"width .5s"}}/></div>
+          </div>})}</div>
+      <button onClick={()=>{if(confirm("進捗をリセット？"))setData(defP())}} style={{display:"block",margin:"30px auto",padding:"10px 24px",background:"transparent",border:"1px solid #1a1a1a",borderRadius:8,color:"#2a2a2a",fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>🗑 リセット</button>
+    </div>}
+
+    {/* === HUB: JOKES === */}
+    {view==="hub"&&tab==="jokes"&&<div style={{animation:"si .3s ease",padding:16}}>
+      <div style={{textAlign:"center",marginBottom:16}}><div style={{fontSize:12,color:"#666"}}>{jsn}/{JK.length} 読破</div>
+        <div style={{height:3,background:"#1a1a1a",borderRadius:2,marginTop:6,overflow:"hidden"}}><div style={{height:"100%",width:`${jsn/JK.length*100}%`,background:"#fbbf24",borderRadius:2}}/></div></div>
+      <div onClick={()=>setJf(!jf)} style={{background:"#0d0d0d",border:"1px solid #2a2000",borderRadius:16,padding:"24px 20px",minHeight:180,cursor:"pointer"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+          <div style={{fontSize:10,fontWeight:900,color:"#000",padding:"3px 10px",borderRadius:20,background:tnC[JK[ji].tn]||"#666"}}>{tnL[JK[ji].tn]}</div>
+          <div style={{display:"flex",alignItems:"center",gap:8}}><Spk text={JK[ji].l} size={32}/><span style={{fontSize:11,color:"#555"}}>{ji+1}/{JK.length}</span></div></div>
+        {!jf?<div><div style={{fontSize:17,fontWeight:700,lineHeight:1.7,color:"#fbbf24"}}>"{JK[ji].l}"</div>
+          <div style={{fontSize:11,color:"#444",marginTop:16}}>タップで日本語を見る</div></div>
+        :<div style={{animation:"fi .3s ease"}}><div style={{fontSize:17,fontWeight:700,lineHeight:1.7,color:"#fbbf24"}}>"{JK[ji].l}"</div>
+          <div style={{fontSize:14,color:"#999",marginTop:14,lineHeight:1.6}}>{JK[ji].j}</div>
+          <div style={{fontSize:12,color:"#666",marginTop:12,padding:"8px 12px",background:"#080808",borderRadius:8}}>💡 {JK[ji].w}</div></div>}</div>
+      <div style={{display:"flex",gap:8,marginTop:12}}>
+        <button onClick={pvJ} style={{flex:1,padding:12,background:"#0d0d0d",border:"1px solid #1a1a1a",borderRadius:10,color:"#888",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>←</button>
+        <button onClick={()=>doM(JK[ji].l)} style={{flex:2,padding:12,background:"#0d0d0d",border:`1px solid ${sp.on?"#f44":"#2a2a2a"}`,borderRadius:10,color:sp.on?"#f44":"#eee",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{sp.on?"⏹ 判定":"🎙 声で練習"}</button>
+        <button onClick={nxJ} style={{flex:1,padding:12,background:"#0d0d0d",border:"1px solid #1a1a1a",borderRadius:10,color:"#888",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>→</button></div>
+      {score!==null&&sp.txt&&<div style={{textAlign:"center",marginTop:12,padding:14,background:"#0d0d0d",border:"1px solid #1a1a1a",borderRadius:12,animation:"pop .3s ease"}}>
+        <div style={{fontSize:28,fontWeight:900,color:score>=70?"#0c6":score>=40?"#f60":"#f44"}}>{score}%</div>
+        <div style={{fontSize:11,color:"#666",marginTop:4}}>You: "{sp.txt}"</div></div>}
+      <div style={{marginTop:24}}><div style={{fontSize:11,fontWeight:900,color:"#555",letterSpacing:2,marginBottom:8}}>📋 全一覧</div>
+        {JK.map((j,i)=><div key={j.id} onClick={()=>{setJi(i);setJf(false);setSco(null);window.scrollTo({top:0,behavior:"smooth"})}}
+          style={{padding:"12px 14px",background:"#0a0a0a",borderLeft:`3px solid ${tnC[j.tn]||"#333"}`,borderRadius:"0 8px 8px 0",marginBottom:6,cursor:"pointer"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <div style={{fontSize:13,fontWeight:700,color:"#ccc",lineHeight:1.5,flex:1}}>"{j.l}"</div>
+            <Spk text={j.l} size={28}/></div>
+          <div style={{display:"flex",gap:6,marginTop:6,alignItems:"center"}}>
+            <div style={{fontSize:9,fontWeight:900,color:"#000",padding:"2px 8px",borderRadius:12,background:tnC[j.tn]||"#555"}}>{tnL[j.tn]}</div>
+            <div style={{fontSize:10,color:"#555"}}>{j.w}</div></div></div>)}</div>
+    </div>}
+
+    {/* === CARD DRILL === */}
+    {(view==="scene"||view==="shuffle")&&<div style={{animation:"si .3s ease",padding:16}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+        <button onClick={goB} style={{background:"none",border:"none",color:"#888",fontSize:18,cursor:"pointer",fontWeight:700,padding:"4px 8px"}}>←</button>
+        <div style={{fontSize:14,fontWeight:900,color:"#4ecdc4"}}>{view==="scene"?scene?.n:"🔀 シャッフル"}</div>
+        <div style={{fontSize:13,color:"#555"}}>{idx+1}/{ct}</div></div>
+      <div style={{height:3,background:"#1a1a1a",borderRadius:2,marginBottom:20,overflow:"hidden"}}><div style={{height:"100%",width:`${(idx+1)/ct*100}%`,background:"#4ecdc4",borderRadius:2,transition:"width .3s"}}/></div>
+
+      {cc&&<><div onClick={()=>{if(!sp.on)setFlip(!flipped)}} style={{background:"#0d0d0d",border:"1px solid #1a1a1a",borderRadius:16,padding:"32px 20px",minHeight:220,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",animation:"fi .3s ease"}}>
+        {!flipped?<div style={{textAlign:"center",width:"100%"}}>
+          <div style={{fontSize:11,color:"#444",fontWeight:700,letterSpacing:1,marginBottom:18}}>🇯🇵 日本語を見て、英語で言おう</div>
+          <div style={{fontSize:22,fontWeight:900,lineHeight:1.5}}>{cc.j}</div>
+          {sp.on&&<><div style={{width:18,height:18,borderRadius:"50%",background:"#f44",margin:"16px auto 0",animation:"mc 1.5s infinite"}}/><div style={{fontSize:13,color:"#f44",marginTop:6,fontWeight:700}}>聞いてます...</div>
+            {sp.txt&&<div style={{fontSize:13,color:"#4ecdc4",marginTop:10,fontStyle:"italic"}}>"{sp.txt}"</div>}</>}
+          {!sp.on&&<div style={{fontSize:12,color:"#2a2a2a",marginTop:24}}>タップで答えを見る</div>}
+        </div>
+        :<div style={{textAlign:"center",width:"100%",animation:"fi .3s ease"}}>
+          <div style={{fontSize:11,color:"#444",fontWeight:700,letterSpacing:1,marginBottom:14}}>🇺🇸 English</div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10}}>
+            <div style={{fontSize:18,fontWeight:700,lineHeight:1.6,color:"#4ecdc4"}}>{cc.e}</div>
+            <Spk text={cc.e}/></div>
+          {score!==null&&<div style={{marginTop:16,padding:14,border:`2px solid ${score>=70?"#0c6":score>=40?"#f60":"#f44"}`,borderRadius:12,background:"#080808",animation:"pop .3s ease"}}>
+            <div style={{fontSize:36,fontWeight:900,color:score>=70?"#0c6":score>=40?"#f60":"#f44"}}>{score}%</div>
+            <div style={{fontSize:12,color:"#888",marginTop:2}}>{score>=80?"Perfect! 🎉":score>=60?"Great! 💪":score>=40?"Almost! 🔄":"Keep going! 💪"}</div>
+            {sp.txt&&<div style={{fontSize:11,color:"#555",marginTop:6}}>You: "{sp.txt}"</div>}</div>}
+          <div style={{marginTop:16,padding:"8px 14px",background:"#080808",borderRadius:8,display:"flex",alignItems:"center",gap:8,justifyContent:"center"}}>
+            <span>💡</span><span style={{fontSize:12,color:"#888",fontStyle:"italic"}}>{cc.t}</span></div>
+        </div>}
+      </div>
+
+      <div style={{display:"flex",gap:8,marginTop:16}}>
+        {!flipped&&<button onClick={()=>doM(cc.e)} style={{flex:1,padding:14,background:"#0d0d0d",border:`1px solid ${sp.on?"#f44":"#2a2a2a"}`,borderRadius:10,color:sp.on?"#f44":"#eee",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{sp.on?"⏹ 判定":sp.ok?"🎙 声で答える":"🎙 非対応"}</button>}
+        {flipped&&<><button onClick={()=>nx(false)} style={{flex:1,padding:14,background:"#0d0d0d",border:"1px solid #2a2a2a",borderRadius:10,color:"#ccc",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🔄 もう一回</button>
+          <button onClick={()=>nx(true)} style={{flex:1,padding:14,background:"#4ecdc4",border:"none",borderRadius:10,color:"#000",fontSize:14,fontWeight:900,cursor:"pointer",fontFamily:"inherit"}}>✅ 覚えた</button></>}</div>
+      <div style={{textAlign:"center",marginTop:18,fontSize:12,color:"#222",fontWeight:700,letterSpacing:1}}>🎙 声に出そう　🔊 お手本を聞こう</div>
+      </>}
+    </div>}
+
+    {/* === FLOW === */}
+    {view==="flow"&&flow&&<div style={{animation:"si .3s ease",padding:16}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+        <button onClick={goB} style={{background:"none",border:"none",color:"#888",fontSize:18,cursor:"pointer",fontWeight:700,padding:"4px 8px"}}>←</button>
+        <div style={{fontSize:14,fontWeight:900,color:"#4ecdc4"}}>{flow.n}</div>
+        <div style={{fontSize:13,color:"#555"}}>{fs+1}/{flow.s.length}</div></div>
+      <div style={{height:3,background:"#1a1a1a",borderRadius:2,marginBottom:20,overflow:"hidden"}}><div style={{height:"100%",width:`${(fs+1)/flow.s.length*100}%`,background:"#4ecdc4",borderRadius:2}}/></div>
+
+      <div>{flow.s.slice(0,fs+1).map((st,i)=>{const isY=st.r==="you";const isC=i===fs;
+        return<div key={i} style={{padding:"10px 14px",borderRadius:12,marginBottom:8,maxWidth:"85%",opacity:isC?1:.5,
+          background:isY?"#061515":"#0d0d0d",border:`1px solid ${isY?"#1a3a3a":"#1a1a1a"}`,marginLeft:isY?"auto":0,...(isC?{animation:"si .3s ease"}:{})}}>
+          <div style={{fontSize:10,color:"#555",marginBottom:3}}>{isY?"🧑 You":"👤 Them"}</div>
+          {isC&&isY&&!se?<>
+            <div style={{fontSize:15,fontWeight:700}}>{st.j}</div>
+            <div style={{display:"flex",gap:8,marginTop:10}}>
+              <button onClick={()=>doM(st.e)} style={{padding:"7px 14px",background:"#0d0d0d",border:`1px solid ${sp.on?"#f44":"#2a2a2a"}`,borderRadius:8,color:sp.on?"#f44":"#eee",fontSize:13,cursor:"pointer",fontFamily:"inherit",fontWeight:700}}>{sp.on?"⏹":"🎙"}</button>
+              <button onClick={()=>setSe(true)} style={{padding:"7px 14px",background:"transparent",border:"1px solid #1a1a1a",borderRadius:8,color:"#555",fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>👁 答え</button></div>
+            {sp.on&&sp.txt&&<div style={{fontSize:12,color:"#4ecdc4",marginTop:6}}>"{sp.txt}"</div>}
+          </>:<>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              <div style={{fontSize:15,fontWeight:700,color:isY?"#4ecdc4":"#eee",flex:1}}>{st.e}</div>
+              <Spk text={st.e} size={28}/></div>
+            <div style={{fontSize:11,color:"#555",marginTop:3}}>{st.j}</div>
+            {isC&&score!==null&&<div style={{fontSize:12,fontWeight:700,marginTop:4,color:score>=70?"#0c6":score>=40?"#f60":"#f44"}}>{score}% {score>=70?"🎉":"💪"}</div>}
+          </>}
+        </div>})}</div>
+
+      {(se||flow.s[fs].r==="them")&&fs<flow.s.length-1&&
+        <button onClick={()=>{setFs(s=>s+1);setSe(false);setSco(null);sp.stop()}} style={{width:"100%",marginTop:16,padding:14,background:"#4ecdc4",border:"none",borderRadius:10,color:"#000",fontSize:14,fontWeight:900,cursor:"pointer",fontFamily:"inherit"}}>次へ →</button>}
+      {fs>=flow.s.length-1&&(se||flow.s[fs].r==="them")&&
+        <div style={{textAlign:"center",marginTop:30,animation:"pop .3s ease"}}>
+          <div style={{fontSize:56}}>🎉</div><div style={{fontSize:20,fontWeight:900,color:"#4ecdc4",marginTop:8}}>FLOW COMPLETE!</div>
+          <div style={{display:"flex",gap:8,marginTop:20,justifyContent:"center"}}>
+            <button onClick={()=>{setFs(0);setSe(false);setSco(null)}} style={{flex:1,padding:14,background:"#0d0d0d",border:"1px solid #2a2a2a",borderRadius:10,color:"#ccc",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🔄 もう一周</button>
+            <button onClick={goB} style={{flex:1,padding:14,background:"#4ecdc4",border:"none",borderRadius:10,color:"#000",fontSize:14,fontWeight:900,cursor:"pointer",fontFamily:"inherit"}}>📋 戻る</button></div></div>}
+    </div>}
+
+    {/* === DONE === */}
+    {view==="done"&&<div style={{animation:"pop .3s ease",padding:16,textAlign:"center"}}>
+      <div style={{fontSize:64,marginTop:48}}>🎉</div>
+      <div style={{fontSize:22,fontWeight:900,color:"#4ecdc4",marginTop:16}}>CLEAR!</div>
+      <div style={{fontSize:13,color:"#555",marginTop:8}}>今日の練習: {tdr}回</div>
+      <div style={{display:"flex",gap:8,marginTop:32,justifyContent:"center"}}>
+        <button onClick={()=>{setIdx(0);setFlip(false);setSco(null);setView(scene?"scene":"shuffle")}} style={{flex:1,padding:14,background:"#0d0d0d",border:"1px solid #2a2a2a",borderRadius:10,color:"#ccc",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>🔄 もう一周</button>
+        <button onClick={goB} style={{flex:1,padding:14,background:"#4ecdc4",border:"none",borderRadius:10,color:"#000",fontSize:14,fontWeight:900,cursor:"pointer",fontFamily:"inherit"}}>📋 戻る</button></div></div>}
+  </div>);}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
